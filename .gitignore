@@ -9,6 +9,8 @@ dist-ssr/
 # Agents
 .agents/
 .claude/
+.gemini/
+graphify-out/
 
 # Environment files (never commit Supabase secrets/local config)
 .env
