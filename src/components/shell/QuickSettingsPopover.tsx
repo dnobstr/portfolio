@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion';
 import {
   Check,
+  LayoutGrid,
   Lock,
   LogIn,
   LogOut,
@@ -13,7 +14,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useSession } from '../../context/SessionContext';
-import { useTheme } from '../../context/ThemeContext';
+import { useTheme, WIDGET_THEMES } from '../../context/ThemeContext';
 import { useWindowManager } from '../../context/WindowManagerContext';
 import { ADWAITA_ACCENTS, GNOME_EASE } from '../../lib/adwaita';
 
@@ -26,9 +27,14 @@ export function QuickSettingsPopover({ onClose }: QuickSettingsPopoverProps) {
     mode,
     accent,
     animationsEnabled,
+    widgetTheme,
+    showSystemWidget,
     toggleMode,
     setAccent,
     toggleAnimations,
+    setWidgetTheme,
+    setShowSystemWidget,
+    toggleSystemWidget,
   } = useTheme();
   const { isAdmin, signOut } = useAuth();
   const { lock, sleep, shutdown, setActivitiesOpen } = useSession();
@@ -196,6 +202,69 @@ export function QuickSettingsPopover({ onClose }: QuickSettingsPopoverProps) {
                 {active && (
                   <Check className="h-3.5 w-3.5 text-white" strokeWidth={3} />
                 )}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Desktop System Widget Toggle & 5-Theme Selector */}
+      <div className="space-y-2.5 rounded-xl bg-white/6 p-3">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 text-[11px] font-medium text-white/80">
+            <LayoutGrid className="h-3.5 w-3.5 text-white/65" />
+            <span>Desktop Widget</span>
+          </div>
+          <button
+            type="button"
+            aria-pressed={showSystemWidget}
+            onClick={toggleSystemWidget}
+            className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition-colors"
+            style={
+              showSystemWidget
+                ? {
+                    backgroundColor: 'var(--adw-accent)',
+                    color: 'var(--adw-accent-fg)',
+                  }
+                : {
+                    backgroundColor: 'rgba(255, 255, 255, 0.12)',
+                    color: 'rgba(255, 255, 255, 0.8)',
+                  }
+            }
+          >
+            {showSystemWidget ? 'Visible' : 'Hidden'}
+          </button>
+        </div>
+
+        <div className="flex flex-wrap gap-1.5">
+          {WIDGET_THEMES.map((themeItem) => {
+            const active = widgetTheme === themeItem.id;
+            return (
+              <button
+                key={themeItem.id}
+                type="button"
+                aria-pressed={active}
+                title={themeItem.description}
+                onClick={() => {
+                  setWidgetTheme(themeItem.id);
+                  if (!showSystemWidget) {
+                    setShowSystemWidget(true);
+                  }
+                }}
+                className="rounded-full px-2.5 py-1 text-[10px] font-medium transition-colors"
+                style={
+                  active && showSystemWidget
+                    ? {
+                        backgroundColor: 'var(--adw-accent)',
+                        color: 'var(--adw-accent-fg)',
+                      }
+                    : {
+                        backgroundColor: 'rgba(255, 255, 255, 0.1)',
+                        color: 'rgba(255, 255, 255, 0.82)',
+                      }
+                }
+              >
+                {themeItem.label.replace('Libadwaita Native', 'Adwaita')}
               </button>
             );
           })}

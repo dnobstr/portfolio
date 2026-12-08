@@ -17,9 +17,12 @@ export function AppPlaceholder({ appId }: AppPlaceholderProps) {
     accent,
     animationsEnabled,
     widgetTheme,
+    showSystemWidget,
     toggleMode,
     setAccent,
     toggleAnimations,
+    setWidgetTheme,
+    toggleSystemWidget,
   } = useTheme();
   const { user, isAdmin } = useAuth();
 
@@ -46,7 +49,7 @@ export function AppPlaceholder({ appId }: AppPlaceholderProps) {
                 color: 'var(--adw-fg)',
               }}
             >
-              Phase 2.0.2 Shell Preview
+              Phase 2.0.3 Shell Preview
             </span>
           </div>
           <p
@@ -178,7 +181,7 @@ export function AppPlaceholder({ appId }: AppPlaceholderProps) {
                 Style: {mode} · Accent: {accent} · Widget: {activeWidgetLabel}
               </div>
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <button
                 type="button"
                 onClick={toggleMode}
@@ -194,6 +197,14 @@ export function AppPlaceholder({ appId }: AppPlaceholderProps) {
                 style={{ backgroundColor: 'var(--adw-pill-bg)' }}
               >
                 Motion: {animationsEnabled ? 'On' : 'Off'}
+              </button>
+              <button
+                type="button"
+                onClick={toggleSystemWidget}
+                className="rounded-full px-3 py-1 font-medium transition-colors"
+                style={{ backgroundColor: 'var(--adw-pill-bg)' }}
+              >
+                Widget: {showSystemWidget ? 'On' : 'Off'}
               </button>
             </div>
           </div>
@@ -214,6 +225,30 @@ export function AppPlaceholder({ appId }: AppPlaceholderProps) {
                 }}
               />
             ))}
+          </div>
+
+          <div className="flex flex-wrap gap-1.5 pt-1">
+            {WIDGET_THEMES.map((themeItem) => {
+              const active = widgetTheme === themeItem.id;
+              return (
+                <button
+                  key={themeItem.id}
+                  type="button"
+                  onClick={() => setWidgetTheme(themeItem.id)}
+                  className="rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors"
+                  style={
+                    active
+                      ? {
+                          backgroundColor: 'var(--adw-accent)',
+                          color: 'var(--adw-accent-fg)',
+                        }
+                      : { backgroundColor: 'var(--adw-pill-bg)' }
+                  }
+                >
+                  {themeItem.label}
+                </button>
+              );
+            })}
           </div>
         </section>
       )}
