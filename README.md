@@ -3,26 +3,33 @@
 An interactive developer portfolio modeled after the modern **GNOME Desktop Environment** and **Libadwaita** design language, built with React, TypeScript, Tailwind CSS v4, Framer Motion, and Supabase, and deployed to GitHub Pages.
 
 - **Live Demo:** https://dnobstr.github.io/portfolio/
-- **Current Milestone:** Phase 2.0.2 — GNOME Shell Chrome, Window Manager & Genie Transitions (active development)
+- **Current Milestone:** Phase 2.0.3 — Session Lifecycle & 5-Theme Desktop System Widget
 
 ---
 
 ## Current State (As It Is Today)
 
-The site runs an interactive **GNOME 47+ Desktop Shell** (`src/components/shell/DesktopShell.tsx`) rendered over the configured wallpaper (or local default SVG wallpaper), powered by the Phase 2.0.1 core context stack and the Phase 2.0.2 shell chrome and Libadwaita window manager. Each dock application currently opens a live context-backed Libadwaita preview window while the full individual app views and session screens are built in upcoming phases.
+The site runs an interactive **GNOME 47+ Desktop Shell** ([`src/components/shell/DesktopShell.tsx`](src/components/shell/DesktopShell.tsx)) rendered over the configured wallpaper (or local default SVG wallpaper), powered by the Phase 2.0.1 core context stack, the Phase 2.0.2 shell chrome and Libadwaita window manager, and the Phase 2.0.3 full session lifecycle and 5-theme desktop system telemetry widget. Each dock application currently opens a live context-backed Libadwaita preview window while the full individual app views are built in upcoming phases.
 
 ### Implemented Today
 
+- **Full GNOME Session Lifecycle** ([`src/components/session/`](src/components/session/), [`src/components/shell/SessionOverlay.tsx`](src/components/shell/SessionOverlay.tsx), [`src/lib/sessionLifecycle.ts`](src/lib/sessionLifecycle.ts))
+  - **Systemd-Style Plymouth Boot Splash** ([`BootSplash.tsx`](src/components/session/BootSplash.tsx)): Displays the configurable `boot_logo_url` (with automatic fallback to `public/defaults/default-boot-logo.svg`), spinner, and rolling `[ OK ]` systemd startup lines (~2.8s paced sequence, shortened when animations are disabled), skippable immediately via click or `Space` / `Enter` / `Escape`. Runs on first visit (`sessionStorage`) and after **Power On**.
+  - **2-Step GDM Lockscreen** ([`GdmLockscreen.tsx`](src/components/session/GdmLockscreen.tsx)): Authentic GNOME Shield curtain (blurred wallpaper, tabular-nums clock/date, click/swipe-up/`Space`/`Enter` to raise) transitioning into a Guest / Administrator user switcher. **Admin Login** bypasses the shield straight to email/password authentication via `AuthContext.signInAsAdmin` (`public.is_admin()` RPC) and opens the Admin Panel window on success.
+  - **Fullscreen Media Screensaver** ([`Screensaver.tsx`](src/components/session/Screensaver.tsx)): Supports configured `image`, `gif`, or muted looping `video` (`mp4`/`webm`) via `site_config.screensaver_url` with graceful media-error fallback to a dark ambient gradient and gently drifting OLED-safe clock. Wakes smoothly to the desktop on click, keydown, or deliberate pointer movement (> 24px) after a 600ms grace period.
+  - **2-Stage Systemd Shutdown Sequence** ([`ShutdownScreen.tsx`](src/components/session/ShutdownScreen.tsx)): Closes all open desktop windows (`closeAll()`), streams `[ OK ] Stopped ...` service lines (~1.4s, bypassed when animations are off), and settles into a powered-off screen with one-click **Power On** recovery back through the boot splash.
+- **5-Theme Real-Telemetry Desktop System Widget** ([`DesktopSystemWidget.tsx`](src/components/shell/DesktopSystemWidget.tsx), [`useDesktopTelemetry.ts`](src/hooks/useDesktopTelemetry.ts), [`widgetTelemetry.ts`](src/lib/widgetTelemetry.ts))
+  - Pinned top-right directly over the wallpaper layer (`z-[5]`, behind open windows, hidden on mobile `< 768px`), powered strictly by live browser and portfolio telemetry (clock, ticking session uptime, viewport resolution/DPR, online/Supabase sync status, open-app and visible-window ratios, featured project count, CPU threads, and active appearance).
+  - Supports all 5 `WIDGET_THEMES` (`adwaita`, `kde-glass`, `terminal`, `conky`, `nordic`) with hover quick-controls to cycle theme or hide, plus visibility toggle and theme selector pills in Quick Settings and the Settings preview.
 - **GNOME 47+ Desktop Shell Chrome** ([`src/components/shell/`](src/components/shell/))
-  - **Top Bar** ([`TopBar.tsx`](src/components/shell/TopBar.tsx)): Fixed 32px panel with **Activities** toggle, active application indicator, live clock ([`useClock.ts`](src/hooks/useClock.ts)) opening the **Calendar & Status Popover** ([`CalendarPopover.tsx`](src/components/shell/CalendarPopover.tsx)) with 6-week month navigation and live Supabase sync status, and right-side **Quick Settings Popover** ([`QuickSettingsPopover.tsx`](src/components/shell/QuickSettingsPopover.tsx)) with Dark/Light style toggle, Animations toggle, all 7 GNOME accent swatches, Settings shortcut, Admin Login / Sign Out trigger, and Lock / Sleep / Power controls.
+  - **Top Bar** ([`TopBar.tsx`](src/components/shell/TopBar.tsx)): Fixed 32px panel with **Activities** toggle, active application indicator, live clock ([`useClock.ts`](src/hooks/useClock.ts)) opening the **Calendar & Status Popover** ([`CalendarPopover.tsx`](src/components/shell/CalendarPopover.tsx)) with 6-week month navigation and live Supabase sync status, and right-side **Quick Settings Popover** ([`QuickSettingsPopover.tsx`](src/components/shell/QuickSettingsPopover.tsx)) with Dark/Light style toggle, Animations toggle, all 7 GNOME accent swatches, Desktop Widget visibility & 5-theme selector, Settings shortcut, Admin Login / Sign Out trigger, and Lock / Sleep / Power controls.
   - **Floating Bottom Dock** ([`Dock.tsx`](src/components/shell/Dock.tsx)): Centered frosted-glass launcher (`.shell-dock`) with hover tooltips, running/focused indicator dots, conditional Admin Panel icon when authenticated, and Dash-to-Dock open/focus/minimize/restore behavior.
   - **Activities Overview** ([`ActivitiesOverview.tsx`](src/components/shell/ActivitiesOverview.tsx)): Fullscreen blurred workspace overview with auto-focused app search (`Enter` to launch, `Escape` to dismiss), open window preview cards with quick close controls, and filtered app launcher grid.
-  - **Session Overlays** ([`SessionOverlay.tsx`](src/components/shell/SessionOverlay.tsx)): Lightweight GNOME-styled placeholder overlays for `locked`, `sleeping` (click or keydown to wake), and `shutdown` (**Power On** recovery) states.
 - **Libadwaita Window Manager & Genie Minimize/Restore** ([`src/components/window/`](src/components/window/), [`src/lib/windowLayout.ts`](src/lib/windowLayout.ts), [`src/lib/genieGeometry.ts`](src/lib/genieGeometry.ts), [`src/hooks/useGenieTransition.ts`](src/hooks/useGenieTransition.ts))
   - Multi-window workspace with cascading initial placement, viewport clamping, focused vs. unfocused headerbars and elevation shadows, z-index focus stacking, pointer-captured headerbar dragging, double-click maximize/restore, and 8-way edge/corner resizing.
   - **400ms Cubic-Bezier Genie Minimize & Reverse-Restore:** De Casteljau cubic-bezier funnel deformation (`ease-in-out` over 400ms) keeping the top edge pinned during the initial bottom-corner pinch and smoothly tapering windows into (and back out of) their exact Floating Bottom Dock icon coordinates — supporting mid-flight reversal and reduced-motion bypass.
   - **Responsive Mobile Mode (`< 768px`):** Uses [`useMediaQuery.ts`](src/hooks/useMediaQuery.ts) to automatically fill the workspace between Top Bar and Dock with drag/resize disabled.
-  - **Live Context-Backed App Previews** ([`AppPlaceholder.tsx`](src/components/window/AppPlaceholder.tsx)): Renders live `site_config`, `projects`, theme, and auth state inside every app window as placeholders for upcoming full application views.
+  - **Live Context-Backed App Previews** ([`AppPlaceholder.tsx`](src/components/window/AppPlaceholder.tsx)): Renders live `site_config`, `projects`, theme, widget theme, and auth state inside every app window as placeholders for upcoming full application views.
 - **Core Context Stack & Persistent Preferences** ([`src/context/`](src/context/))
   - [`ThemeContext.tsx`](src/context/ThemeContext.tsx): Dark/Light mode, 7 GNOME accents, animations toggle, and 5 widget themes (`adwaita`, `kde-glass`, `terminal`, `conky`, `nordic`) persisted in `localStorage`.
   - [`PortfolioDataContext.tsx`](src/context/PortfolioDataContext.tsx): Live Supabase `site_config` & `projects` reads with automatic fallback to `public/defaults/`.
@@ -35,30 +42,26 @@ The site runs an interactive **GNOME 47+ Desktop Shell** (`src/components/shell/
   - Security model: public read-only access for visitors; write access (`INSERT`/`UPDATE`/`DELETE`) locked strictly to `auth.uid()` membership in `public.app_admins` via `public.is_admin()` — never tied to email strings, so changing the admin login email never breaks permissions.
   - Storage: `portfolio-media` bucket (25 MB limit, public-read / admin-write) supporting images, GIFs, MP4/WebM videos, PDFs, and Markdown files.
 - **Tested Pure Utilities & CI/CD** ([`src/lib/__tests__/`](src/lib/__tests__/))
-  - 27 Vitest unit tests covering URL sanitization, upload MIME/size validation, clock formatting (`format.test.ts`), window placement/clamping/8-way resize (`windowLayout.test.ts`), 6-week calendar grids (`calendar.test.ts`), and cubic-bezier Genie funnel geometry (`genieGeometry.test.ts`).
+  - 43 Vitest unit tests across 6 suites covering URL sanitization, upload MIME/size validation, clock formatting (`format.test.ts`), window placement/clamping/8-way resize (`windowLayout.test.ts`), 6-week calendar grids (`calendar.test.ts`), cubic-bezier Genie funnel geometry (`genieGeometry.test.ts`), boot/shutdown timelines and screensaver wake resolution (`sessionLifecycle.test.ts`), and desktop widget telemetry formatting/meters (`widgetTelemetry.test.ts`).
   - Automated PR checks ([`.github/workflows/pull-request.yml`](.github/workflows/pull-request.yml)) and GitHub Pages deployment ([`.github/workflows/deploy.yml`](.github/workflows/deploy.yml)) with Vite vendor chunking and SPA `404.html` fallback.
 
 ---
 
 ## Roadmap (What's Next)
 
-The desktop shell chrome, window manager, contexts, and backend schema are in place; upcoming phases will complete the full OS experience and built-in applications.
+The desktop shell chrome, window manager, full session lifecycle, 5-theme desktop system widget, contexts, and backend schema are in place; upcoming phases will build out the 6 built-in applications.
 
 ### Session Lifecycle
 
 Defined in [`src/types/session.ts`](src/types/session.ts):
 
-| State | Current Status | Planned Experience |
+| State | Current Status | Experience |
 | :--- | :--- | :--- |
-| `booting` | Auto-completed on load | Plymouth-style boot splash screen displaying configurable `boot_logo_url`. |
-| `desktop` | **Implemented** | Interactive multi-window workspace with Top Bar, Dock, Activities, and Genie window manager. |
-| `locked` | Placeholder overlay | Full GDM-style lockscreen with clock/date and **Guest** / **Admin** user switching (`signInWithPassword`). |
-| `sleeping` | Placeholder overlay | Fullscreen screensaver supporting static images, GIFs, or looping MP4/WebM videos (`screensaver_url`). |
-| `shutdown` | Placeholder overlay | Graceful power-off sequence with one-click power-on recovery. |
-
-### Desktop Widgets
-
-- Render the floating desktop system widget honoring all 5 `WIDGET_THEMES` already configured in [`ThemeContext.tsx`](src/context/ThemeContext.tsx) (`adwaita`, `kde-glass`, `terminal`, `conky`, `nordic`).
+| `booting` | **Implemented** | Systemd-style Plymouth boot splash displaying configurable `boot_logo_url`, rolling `[ OK ]` service lines, and click/key skip. |
+| `desktop` | **Implemented** | Interactive multi-window workspace with Top Bar, Dock, Activities, 5-theme Desktop System Widget, and Genie window manager. |
+| `locked` | **Implemented** | 2-step GDM lockscreen with swipe/click/key Shield curtain and Guest / Admin user switching (`signInWithPassword` + `is_admin()` RPC). |
+| `sleeping` | **Implemented** | Fullscreen screensaver supporting images, GIFs, or looping MP4/WebM videos (`screensaver_url`) with ambient drifting clock fallback and deliberate pointer-move wake. |
+| `shutdown` | **Implemented** | 2-stage systemd graceful shutdown sequence that closes open windows before settling on a powered-off screen with one-click **Power On** recovery. |
 
 ### Built-In Desktop Applications
 
