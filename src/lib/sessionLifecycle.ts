@@ -89,3 +89,46 @@ export function hasExceededWakeDistance(
   const dy = current.y - origin.y;
   return dx * dx + dy * dy >= thresholdPx * thresholdPx;
 }
+
+export const SHUTDOWN_LOG_LINES: readonly string[] = [
+  'Closed Active Desktop Applications.',
+  'Stopped Adwaita Window Manager & Compositor.',
+  'Stopped GNOME Desktop Session.',
+  'Unmounted Portfolio Media Cache.',
+  'Reached target System Power Off.',
+];
+
+export interface ShutdownTimeline {
+  stepIntervalMs: number;
+  completionHoldMs: number;
+  totalDurationMs: number;
+  lineCount: number;
+  skipToPoweredOff: boolean;
+}
+
+export function getShutdownTimeline(
+  animationsEnabled: boolean
+): ShutdownTimeline {
+  const lineCount = SHUTDOWN_LOG_LINES.length;
+
+  if (!animationsEnabled) {
+    return {
+      stepIntervalMs: 0,
+      completionHoldMs: 0,
+      totalDurationMs: 0,
+      lineCount,
+      skipToPoweredOff: true,
+    };
+  }
+
+  const stepIntervalMs = 220;
+  const completionHoldMs = 300;
+
+  return {
+    stepIntervalMs,
+    completionHoldMs,
+    totalDurationMs: lineCount * stepIntervalMs + completionHoldMs,
+    lineCount,
+    skipToPoweredOff: false,
+  };
+}

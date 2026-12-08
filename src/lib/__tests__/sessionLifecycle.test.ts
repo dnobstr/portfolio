@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 import {
   BOOT_LOG_LINES,
   getBootTimeline,
+  getShutdownTimeline,
   hasExceededWakeDistance,
   resolveScreensaverMedia,
   SCREENSAVER_WAKE_DISTANCE_PX,
+  SHUTDOWN_LOG_LINES,
 } from '../sessionLifecycle';
 
 describe('boot lifecycle timeline', () => {
@@ -77,5 +79,31 @@ describe('screensaver helpers', () => {
       })
     ).toBe(true);
     expect(hasExceededWakeDistance(origin, { x: 220, y: 220 })).toBe(true);
+  });
+});
+
+describe('shutdown lifecycle timeline', () => {
+  it('provides ordered systemd shutdown service lines', () => {
+    expect(SHUTDOWN_LOG_LINES.length).toBeGreaterThanOrEqual(4);
+    expect(SHUTDOWN_LOG_LINES[SHUTDOWN_LOG_LINES.length - 1]).toContain(
+      'Power Off'
+    );
+  });
+
+  it('computes a ~1.4s stopping timeline when animations are enabled', () => {
+    const timeline = getShutdownTimeline(true);
+
+    expect(timeline.skipToPoweredOff).toBe(false);
+    expect(timeline.totalDurationMs).toBe(1400);
+    expect(timeline.totalDurationMs).toBe(
+      timeline.lineCount * timeline.stepIntervalMs + timeline.completionHoldMs
+    );
+  });
+
+  it('skips directly to powered-off state when animations are disabled', () => {
+    const timeline = getShutdownTimeline(false);
+
+    expect(timeline.skipToPoweredOff).toBe(true);
+    expect(timeline.totalDurationMs).toBe(0);
   });
 });
