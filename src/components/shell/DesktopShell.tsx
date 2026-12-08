@@ -6,6 +6,7 @@ import { DEFAULT_WALLPAPER_URL } from '../../lib/defaults';
 import { sanitizeExternalUrl } from '../../lib/format';
 import { WindowLayer } from '../window/WindowLayer';
 import { ActivitiesOverview } from './ActivitiesOverview';
+import { DesktopSystemWidget } from './DesktopSystemWidget';
 import { Dock } from './Dock';
 import { SessionOverlay } from './SessionOverlay';
 import { TopBar, type TopBarPopover } from './TopBar';
@@ -69,6 +70,7 @@ export function DesktopShell() {
       />
 
       <main aria-label="GNOME Desktop Workspace" className="h-full w-full">
+        <DesktopSystemWidget isMobile={isMobile} />
         <WindowLayer isMobile={isMobile} />
       </main>
 
