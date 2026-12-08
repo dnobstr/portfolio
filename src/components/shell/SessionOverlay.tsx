@@ -1,23 +1,13 @@
-import { useEffect } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { MonitorOff, Power } from 'lucide-react';
+import { Power } from 'lucide-react';
 import { useSession } from '../../context/SessionContext';
-import { useClock } from '../../hooks/useClock';
 import { GNOME_EASE } from '../../lib/adwaita';
-import { formatLockClock } from '../../lib/format';
 import { BootSplash } from '../session/BootSplash';
 import { GdmLockscreen } from '../session/GdmLockscreen';
+import { Screensaver } from '../session/Screensaver';
 
 export function SessionOverlay() {
-  const { sessionState, wake, powerOn } = useSession();
-  const now = useClock(15_000);
-
-  useEffect(() => {
-    if (sessionState !== 'sleeping') return;
-    const handleWakeKey = () => wake();
-    window.addEventListener('keydown', handleWakeKey);
-    return () => window.removeEventListener('keydown', handleWakeKey);
-  }, [sessionState, wake]);
+  const { sessionState, powerOn } = useSession();
 
   const showOverlay =
     sessionState === 'booting' ||
@@ -26,7 +16,9 @@ export function SessionOverlay() {
     sessionState === 'shutdown';
 
   const isFullBleedComponent =
-    sessionState === 'booting' || sessionState === 'locked';
+    sessionState === 'booting' ||
+    sessionState === 'locked' ||
+    sessionState === 'sleeping';
 
   return (
     <AnimatePresence mode="wait">
@@ -40,27 +32,15 @@ export function SessionOverlay() {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.22, ease: GNOME_EASE }}
-          onClick={sessionState === 'sleeping' ? wake : undefined}
           className={`fixed inset-0 z-[3000] flex flex-col items-center justify-center text-white ${
             isFullBleedComponent ? '' : 'p-6'
           } ${sessionState === 'booting' ? 'bg-[#0d0e11]' : ''} ${
-            sessionState === 'sleeping' ? 'cursor-pointer bg-black' : ''
+            sessionState === 'sleeping' ? 'bg-black' : ''
           } ${sessionState === 'shutdown' ? 'bg-[#0b0b0d]' : ''}`}
         >
           {sessionState === 'booting' && <BootSplash />}
           {sessionState === 'locked' && <GdmLockscreen />}
-
-          {sessionState === 'sleeping' && (
-            <div className="flex flex-col items-center gap-4 text-center select-none">
-              <MonitorOff className="h-10 w-10 text-white/45" />
-              <div className="text-5xl font-light tracking-tight text-white/85 tabular-nums">
-                {formatLockClock(now)}
-              </div>
-              <p className="text-sm text-white/55">
-                Display sleeping — click anywhere or press any key to wake
-              </p>
-            </div>
-          )}
+          {sessionState === 'sleeping' && <Screensaver />}
 
           {sessionState === 'shutdown' && (
             <div className="flex flex-col items-center gap-5 text-center">

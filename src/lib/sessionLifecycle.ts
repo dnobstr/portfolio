@@ -1,3 +1,6 @@
+import type { ScreensaverType } from '../types/database';
+import { inferScreensaverType, sanitizeExternalUrl } from './format';
+
 export const BOOT_LOG_LINES: readonly string[] = [
   'Mounted Libadwaita Design Tokens & Accent Palettes.',
   'Started GNOME Wayland Compositor & Shell Chrome.',
@@ -39,4 +42,50 @@ export function getBootTimeline(animationsEnabled: boolean): BootTimeline {
     lineCount,
     revealAllImmediately: false,
   };
+}
+
+export const SCREENSAVER_WAKE_GRACE_MS = 600;
+export const SCREENSAVER_WAKE_DISTANCE_PX = 24;
+
+export interface ResolvedScreensaverMedia {
+  url: string;
+  mediaType: ScreensaverType;
+}
+
+export interface PointerPoint {
+  x: number;
+  y: number;
+}
+
+export function resolveScreensaverMedia(
+  rawUrl: string | null | undefined,
+  configuredType?: ScreensaverType | null
+): ResolvedScreensaverMedia | null {
+  const safeUrl = sanitizeExternalUrl(rawUrl);
+  if (!safeUrl) return null;
+
+  const inferred = inferScreensaverType(safeUrl);
+  const mediaType: ScreensaverType =
+    configuredType === 'video' ||
+    configuredType === 'gif' ||
+    configuredType === 'image'
+      ? configuredType === 'image' && inferred !== 'image'
+        ? inferred
+        : configuredType
+      : inferred;
+
+  return {
+    url: safeUrl,
+    mediaType,
+  };
+}
+
+export function hasExceededWakeDistance(
+  origin: PointerPoint,
+  current: PointerPoint,
+  thresholdPx: number = SCREENSAVER_WAKE_DISTANCE_PX
+): boolean {
+  const dx = current.x - origin.x;
+  const dy = current.y - origin.y;
+  return dx * dx + dy * dy >= thresholdPx * thresholdPx;
 }

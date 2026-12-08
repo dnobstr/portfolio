@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { BOOT_LOG_LINES, getBootTimeline } from '../sessionLifecycle';
+import {
+  BOOT_LOG_LINES,
+  getBootTimeline,
+  hasExceededWakeDistance,
+  resolveScreensaverMedia,
+  SCREENSAVER_WAKE_DISTANCE_PX,
+} from '../sessionLifecycle';
 
 describe('boot lifecycle timeline', () => {
   it('provides ordered systemd-style boot service lines', () => {
@@ -27,5 +33,49 @@ describe('boot lifecycle timeline', () => {
     expect(timeline.stepIntervalMs).toBe(0);
     expect(timeline.totalDurationMs).toBeLessThanOrEqual(500);
     expect(timeline.lineCount).toBe(BOOT_LOG_LINES.length);
+  });
+});
+
+describe('screensaver helpers', () => {
+  it('resolves valid image, gif, and video screensaver URLs', () => {
+    expect(
+      resolveScreensaverMedia('https://cdn.example.com/loop.mp4', 'video')
+    ).toEqual({
+      url: 'https://cdn.example.com/loop.mp4',
+      mediaType: 'video',
+    });
+
+    expect(
+      resolveScreensaverMedia('https://cdn.example.com/waves.gif', 'image')
+    ).toEqual({
+      url: 'https://cdn.example.com/waves.gif',
+      mediaType: 'gif',
+    });
+
+    expect(
+      resolveScreensaverMedia('/portfolio/defaults/default-wallpaper.svg', 'image')
+    ).toEqual({
+      url: '/portfolio/defaults/default-wallpaper.svg',
+      mediaType: 'image',
+    });
+  });
+
+  it('returns null for empty or unsafe screensaver URLs', () => {
+    expect(resolveScreensaverMedia(null, 'image')).toBeNull();
+    expect(resolveScreensaverMedia('', 'video')).toBeNull();
+    expect(resolveScreensaverMedia('javascript:alert(1)', 'image')).toBeNull();
+  });
+
+  it('detects deliberate pointer movement beyond wake threshold', () => {
+    const origin = { x: 200, y: 200 };
+
+    expect(hasExceededWakeDistance(origin, { x: 210, y: 210 })).toBe(false);
+    expect(
+      hasExceededWakeDistance(origin, {
+        x: 200 + SCREENSAVER_WAKE_DISTANCE_PX,
+        y: 200,
+      })
+    ).toBe(true);
+    expect(hasExceededWakeDistance(origin, { x: 220, y: 220 })).toBe(true);
   });
 });
