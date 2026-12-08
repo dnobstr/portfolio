@@ -11,6 +11,7 @@ import {
   formatLockDate,
   sanitizeExternalUrl,
 } from '../../lib/format';
+import { BootSplash } from '../session/BootSplash';
 
 export function SessionOverlay() {
   const { sessionState, lockMode, unlockToDesktop, wake, powerOn } =
@@ -29,12 +30,13 @@ export function SessionOverlay() {
   }, [sessionState, wake]);
 
   const showOverlay =
+    sessionState === 'booting' ||
     sessionState === 'locked' ||
     sessionState === 'sleeping' ||
     sessionState === 'shutdown';
 
   return (
-    <AnimatePresence>
+    <AnimatePresence mode="wait">
       {showOverlay && (
         <motion.div
           key={sessionState}
@@ -46,9 +48,11 @@ export function SessionOverlay() {
           exit={{ opacity: 0 }}
           transition={{ duration: 0.22, ease: GNOME_EASE }}
           onClick={sessionState === 'sleeping' ? wake : undefined}
-          className={`fixed inset-0 z-[3000] flex flex-col items-center justify-center p-6 text-white ${
-            sessionState === 'sleeping' ? 'cursor-pointer bg-black' : ''
-          } ${sessionState === 'shutdown' ? 'bg-[#0b0b0d]' : ''}`}
+          className={`fixed inset-0 z-[3000] flex flex-col items-center justify-center text-white ${
+            sessionState === 'booting' ? 'bg-[#0d0e11]' : 'p-6'
+          } ${sessionState === 'sleeping' ? 'cursor-pointer bg-black' : ''} ${
+            sessionState === 'shutdown' ? 'bg-[#0b0b0d]' : ''
+          }`}
           style={
             sessionState === 'locked'
               ? {
@@ -59,6 +63,7 @@ export function SessionOverlay() {
               : undefined
           }
         >
+          {sessionState === 'booting' && <BootSplash />}
           {sessionState === 'locked' && (
             <>
               <div
