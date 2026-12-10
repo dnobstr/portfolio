@@ -242,3 +242,57 @@ body,
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
 }
+
+/* ============================================================================
+   Libadwaita GFM Markdown Prose Tokens (Light + Dark + All 7 Accents)
+   ============================================================================ */
+.adw-prose {
+  --tw-prose-body: var(--adw-fg-secondary);
+  --tw-prose-headings: var(--adw-fg);
+  --tw-prose-lead: var(--adw-fg-secondary);
+  --tw-prose-links: var(--adw-accent);
+  --tw-prose-bold: var(--adw-fg);
+  --tw-prose-counters: var(--adw-fg-muted);
+  --tw-prose-bullets: var(--adw-fg-muted);
+  --tw-prose-hr: var(--adw-border);
+  --tw-prose-quotes: var(--adw-fg);
+  --tw-prose-quote-borders: var(--adw-accent);
+  --tw-prose-captions: var(--adw-fg-muted);
+  --tw-prose-code: var(--adw-fg);
+  --tw-prose-pre-code: var(--adw-fg);
+  --tw-prose-pre-bg: var(--adw-input-bg);
+  --tw-prose-th-borders: var(--adw-border-strong);
+  --tw-prose-td-borders: var(--adw-border);
+  color: var(--adw-fg-secondary);
+}
+
+.adw-prose :where(h1, h2, h3, h4):not(:where([class~='not-prose'], [class~='not-prose'] *)) {
+  letter-spacing: -0.015em;
+  font-weight: 650;
+}
+
+.adw-prose :where(code):not(:where(pre code, [class~='not-prose'], [class~='not-prose'] *)) {
+  background-color: var(--adw-pill-bg);
+  border: 1px solid var(--adw-border);
+  border-radius: 0.375rem;
+  padding: 0.125rem 0.375rem;
+  font-size: 0.85em;
+  font-weight: 500;
+}
+
+.adw-prose :where(code)::before,
+.adw-prose :where(code)::after {
+  content: none;
+}
+
+.adw-prose :where(blockquote):not(:where([class~='not-prose'], [class~='not-prose'] *)) {
+  background-color: var(--adw-card-bg);
+  border-radius: 0 0.75rem 0.75rem 0;
+  padding: 0.75rem 1rem;
+  font-style: normal;
+}
+
+.adw-prose :where(input[type='checkbox']) {
+  accent-color: var(--adw-accent);
+  margin-right: 0.45rem;
+}

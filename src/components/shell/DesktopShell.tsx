@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePortfolioData } from '../../context/PortfolioDataContext';
 import { useSession } from '../../context/SessionContext';
+import { useWindowManager } from '../../context/WindowManagerContext';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { DEFAULT_WALLPAPER_URL } from '../../lib/defaults';
 import { sanitizeExternalUrl } from '../../lib/format';
@@ -11,15 +12,42 @@ import { Dock } from './Dock';
 import { SessionOverlay } from './SessionOverlay';
 import { TopBar, type TopBarPopover } from './TopBar';
 
+const WELCOME_SESSION_KEY = 'gnome-portfolio:welcome-opened';
+
 export function DesktopShell() {
   const { siteConfig } = usePortfolioData();
   const { sessionState, activitiesOpen, setActivitiesOpen } = useSession();
+  const { openApp, openWindows } = useWindowManager();
   const isMobile = useMediaQuery('(max-width: 767px)');
 
   const [activePopover, setActivePopover] = useState<TopBarPopover>(null);
+  const welcomeCheckedRef = useRef(false);
 
   const wallpaperUrl =
     sanitizeExternalUrl(siteConfig.wallpaper_url) ?? DEFAULT_WALLPAPER_URL;
+
+  // Auto-open Text Editor (readme.txt) once per browser session on first desktop arrival.
+  useEffect(() => {
+    if (sessionState !== 'desktop' || welcomeCheckedRef.current) return;
+    welcomeCheckedRef.current = true;
+
+    let alreadyOpened = false;
+    try {
+      alreadyOpened =
+        window.sessionStorage.getItem(WELCOME_SESSION_KEY) === 'true';
+    } catch {
+      alreadyOpened = false;
+    }
+
+    if (alreadyOpened || openWindows.length > 0) return;
+
+    try {
+      window.sessionStorage.setItem(WELCOME_SESSION_KEY, 'true');
+    } catch {
+      // Ignore sessionStorage write restrictions
+    }
+    openApp('text-editor');
+  }, [sessionState, openWindows.length, openApp]);
 
   // Close popovers and Activities cleanly whenever leaving the desktop session.
   useEffect(() => {
