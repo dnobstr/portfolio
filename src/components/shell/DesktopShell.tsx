@@ -6,27 +6,20 @@ import { DEFAULT_WALLPAPER_URL } from '../../lib/defaults';
 import { sanitizeExternalUrl } from '../../lib/format';
 import { WindowLayer } from '../window/WindowLayer';
 import { ActivitiesOverview } from './ActivitiesOverview';
+import { DesktopSystemWidget } from './DesktopSystemWidget';
 import { Dock } from './Dock';
 import { SessionOverlay } from './SessionOverlay';
 import { TopBar, type TopBarPopover } from './TopBar';
 
 export function DesktopShell() {
   const { siteConfig } = usePortfolioData();
-  const { sessionState, activitiesOpen, completeBoot, setActivitiesOpen } =
-    useSession();
+  const { sessionState, activitiesOpen, setActivitiesOpen } = useSession();
   const isMobile = useMediaQuery('(max-width: 767px)');
 
   const [activePopover, setActivePopover] = useState<TopBarPopover>(null);
 
   const wallpaperUrl =
     sanitizeExternalUrl(siteConfig.wallpaper_url) ?? DEFAULT_WALLPAPER_URL;
-
-  // Phase 2.0.2 skips the full Plymouth boot splash and enters the desktop directly.
-  useEffect(() => {
-    if (sessionState === 'booting') {
-      completeBoot();
-    }
-  }, [sessionState, completeBoot]);
 
   // Close popovers and Activities cleanly whenever leaving the desktop session.
   useEffect(() => {
@@ -77,6 +70,7 @@ export function DesktopShell() {
       />
 
       <main aria-label="GNOME Desktop Workspace" className="h-full w-full">
+        <DesktopSystemWidget isMobile={isMobile} />
         <WindowLayer isMobile={isMobile} />
       </main>
 
