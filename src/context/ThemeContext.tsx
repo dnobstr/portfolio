@@ -123,6 +123,7 @@ interface ThemeContextValue extends ThemePreferences {
   cycleWidgetTheme: () => void;
   setShowSystemWidget: (visible: boolean) => void;
   toggleSystemWidget: () => void;
+  resetPreferences: () => void;
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -200,6 +201,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     }));
   }, []);
 
+  const resetPreferences = useCallback(() => {
+    setPreferences(getDefaultPreferences());
+  }, []);
+
   const value = useMemo<ThemeContextValue>(
     () => ({
       ...preferences,
@@ -212,6 +217,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       cycleWidgetTheme,
       setShowSystemWidget,
       toggleSystemWidget,
+      resetPreferences,
     }),
     [
       preferences,
@@ -224,6 +230,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       cycleWidgetTheme,
       setShowSystemWidget,
       toggleSystemWidget,
+      resetPreferences,
     ]
   );
 
