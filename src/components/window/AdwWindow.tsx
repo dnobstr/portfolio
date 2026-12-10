@@ -13,7 +13,7 @@ import {
 } from '../../lib/windowLayout';
 import type { WindowBounds, WindowInstance } from '../../types/window';
 import { AppIcon } from '../shell/AppIcon';
-import { AppPlaceholder } from './AppPlaceholder';
+import { AppContent } from '../apps/AppContent';
 
 interface AdwWindowProps {
   win: WindowInstance;
@@ -406,7 +406,7 @@ export function AdwWindow({ win, isFocused, isMobile }: AdwWindowProps) {
 
           {/* Application Body */}
           <div className="min-h-0 flex-1 overflow-hidden">
-            <AppPlaceholder appId={win.appId} />
+            <AppContent win={win} isMobile={isMobile} />
           </div>
         </div>
       </div>

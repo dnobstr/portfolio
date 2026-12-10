@@ -3,15 +3,23 @@
 An interactive developer portfolio modeled after the modern **GNOME Desktop Environment** and **Libadwaita** design language, built with React, TypeScript, Tailwind CSS v4, Framer Motion, and Supabase, and deployed to GitHub Pages.
 
 - **Live Demo:** https://dnobstr.github.io/portfolio/
-- **Current Milestone:** Phase 2.0.3 — Session Lifecycle & 5-Theme Desktop System Widget
+- **Current Milestone:** Phase 2.0.4 — Built-In Public Desktop Applications
 
 ---
 
 ## Current State (As It Is Today)
 
-The site runs an interactive **GNOME 47+ Desktop Shell** ([`src/components/shell/DesktopShell.tsx`](src/components/shell/DesktopShell.tsx)) rendered over the configured wallpaper (or local default SVG wallpaper), powered by the Phase 2.0.1 core context stack, the Phase 2.0.2 shell chrome and Libadwaita window manager, and the Phase 2.0.3 full session lifecycle and 5-theme desktop system telemetry widget. Each dock application currently opens a live context-backed Libadwaita preview window while the full individual app views are built in upcoming phases.
+The site runs an interactive **GNOME 47+ Desktop Shell** ([`src/components/shell/DesktopShell.tsx`](src/components/shell/DesktopShell.tsx)) rendered over the configured wallpaper (or local default SVG wallpaper), powered by the Phase 2.0.1 core context stack, Phase 2.0.2 shell chrome and Libadwaita window manager, Phase 2.0.3 full session lifecycle and 5-theme desktop telemetry widget, and Phase 2.0.4 built-in public visitor applications. The **Admin Panel CMS** (`admin`) renders a Phase 2.0.5 preview card while full CMS tooling is built next.
 
 ### Implemented Today
+
+- **Built-In Public Desktop Applications** ([`src/components/apps/`](src/components/apps/), [`src/lib/projectsCatalog.ts`](src/lib/projectsCatalog.ts), [`src/lib/textDocument.ts`](src/lib/textDocument.ts))
+  - **First-Visit Welcome Flow**: Automatically opens **Text Editor (`readme.txt`)** once per browser session upon landing on the desktop (`sessionStorage`), skipped if another window is already active.
+  - **Projects** ([`ProjectsApp.tsx`](src/components/apps/ProjectsApp.tsx)): GNOME Software-style category sidebar (`All`, `Featured`, and dynamic category facets with counts, collapsing via CSS `@container` queries on narrow/mobile windows), live search, multi-category card gallery, and a full-pane GFM Markdown case study reader ([`MarkdownRenderer.tsx`](src/components/apps/MarkdownRenderer.tsx)) with reading-time estimates, external project links, `win.payload.projectId` deep-linking, and Previous/Next navigation.
+  - **User (About Me)** ([`AboutApp.tsx`](src/components/apps/AboutApp.tsx)): Libadwaita Preferences-style profile hero (avatar with automatic initials fallback, bio, and quick cross-app launch buttons to `Projects` and `Documents`), Core Tech Stack badges, and Contact & Links action rows with sanitized external links and one-click email copy.
+  - **Documents** ([`DocumentsApp.tsx`](src/components/apps/DocumentsApp.tsx)): GNOME Document Viewer (Papers/Evince style) dedicated Resume / CV PDF viewer using native browser PDF embedding with Open-in-New-Tab and Download toolbar controls, a touch-friendly mobile card fallback, and an `AdwStatusPage` empty state when no resume PDF is configured yet.
+  - **Text Editor (`readme.txt`)** ([`TextEditorApp.tsx`](src/components/apps/TextEditorApp.tsx)): Dual-mode GNOME Text Editor opening in formatted Markdown **Preview** by default (with desktop quick-launch chips) and a segmented `Preview / Source` toggle for authentic line-numbered monospace text inspection, word-wrap toggle, Copy action, and a live read-only status bar (`UTF-8`, lines, words, characters).
+  - **Settings** ([`SettingsApp.tsx`](src/components/apps/SettingsApp.tsx)): Authentic 4-panel GNOME Settings split view (`Appearance`, `Desktop Widget`, `Session & Power`, `About`) with Light/Dark desktop preview cards, all 7 official GNOME accent swatches, Animations switch, 5-theme visual widget gallery, session/admin triggers, live Supabase data refresh, and Reset Preferences to Defaults.
 
 - **Full GNOME Session Lifecycle** ([`src/components/session/`](src/components/session/), [`src/components/shell/SessionOverlay.tsx`](src/components/shell/SessionOverlay.tsx), [`src/lib/sessionLifecycle.ts`](src/lib/sessionLifecycle.ts))
   - **Systemd-Style Plymouth Boot Splash** ([`BootSplash.tsx`](src/components/session/BootSplash.tsx)): Displays the configurable `boot_logo_url` (with automatic fallback to `public/defaults/default-boot-logo.svg`), spinner, and rolling `[ OK ]` systemd startup lines (~2.8s paced sequence, shortened when animations are disabled), skippable immediately via click or `Space` / `Enter` / `Escape`. Runs on first visit (`sessionStorage`) and after **Power On**.
@@ -29,7 +37,7 @@ The site runs an interactive **GNOME 47+ Desktop Shell** ([`src/components/shell
   - Multi-window workspace with cascading initial placement, viewport clamping, focused vs. unfocused headerbars and elevation shadows, z-index focus stacking, pointer-captured headerbar dragging, double-click maximize/restore, and 8-way edge/corner resizing.
   - **400ms Cubic-Bezier Genie Minimize & Reverse-Restore:** De Casteljau cubic-bezier funnel deformation (`ease-in-out` over 400ms) keeping the top edge pinned during the initial bottom-corner pinch and smoothly tapering windows into (and back out of) their exact Floating Bottom Dock icon coordinates — supporting mid-flight reversal and reduced-motion bypass.
   - **Responsive Mobile Mode (`< 768px`):** Uses [`useMediaQuery.ts`](src/hooks/useMediaQuery.ts) to automatically fill the workspace between Top Bar and Dock with drag/resize disabled.
-  - **Live Context-Backed App Previews** ([`AppPlaceholder.tsx`](src/components/window/AppPlaceholder.tsx)): Renders live `site_config`, `projects`, theme, widget theme, and auth state inside every app window as placeholders for upcoming full application views.
+  - **Admin Panel Preview** ([`AppPlaceholder.tsx`](src/components/window/AppPlaceholder.tsx)): Renders verified admin session status and the Phase 2.0.5 CMS roadmap inside the admin-only window while the 5 public visitor apps render through [`AppContent.tsx`](src/components/apps/AppContent.tsx).
 - **Core Context Stack & Persistent Preferences** ([`src/context/`](src/context/))
   - [`ThemeContext.tsx`](src/context/ThemeContext.tsx): Dark/Light mode, 7 GNOME accents, animations toggle, and 5 widget themes (`adwaita`, `kde-glass`, `terminal`, `conky`, `nordic`) persisted in `localStorage`.
   - [`PortfolioDataContext.tsx`](src/context/PortfolioDataContext.tsx): Live Supabase `site_config` & `projects` reads with automatic fallback to `public/defaults/`.
@@ -42,14 +50,14 @@ The site runs an interactive **GNOME 47+ Desktop Shell** ([`src/components/shell
   - Security model: public read-only access for visitors; write access (`INSERT`/`UPDATE`/`DELETE`) locked strictly to `auth.uid()` membership in `public.app_admins` via `public.is_admin()` — never tied to email strings, so changing the admin login email never breaks permissions.
   - Storage: `portfolio-media` bucket (25 MB limit, public-read / admin-write) supporting images, GIFs, MP4/WebM videos, PDFs, and Markdown files.
 - **Tested Pure Utilities & CI/CD** ([`src/lib/__tests__/`](src/lib/__tests__/))
-  - 43 Vitest unit tests across 6 suites covering URL sanitization, upload MIME/size validation, clock formatting (`format.test.ts`), window placement/clamping/8-way resize (`windowLayout.test.ts`), 6-week calendar grids (`calendar.test.ts`), cubic-bezier Genie funnel geometry (`genieGeometry.test.ts`), boot/shutdown timelines and screensaver wake resolution (`sessionLifecycle.test.ts`), and desktop widget telemetry formatting/meters (`widgetTelemetry.test.ts`).
+  - 61 Vitest unit tests across 8 suites covering URL sanitization, upload MIME/size validation, clock formatting (`format.test.ts`), window placement/clamping/8-way resize (`windowLayout.test.ts`), 6-week calendar grids (`calendar.test.ts`), cubic-bezier Genie funnel geometry (`genieGeometry.test.ts`), boot/shutdown timelines and screensaver wake resolution (`sessionLifecycle.test.ts`), desktop widget telemetry formatting/meters (`widgetTelemetry.test.ts`), project category facets/search/reading time (`projectsCatalog.test.ts`), and document stats/profile/PDF helpers (`textDocument.test.ts`).
   - Automated PR checks ([`.github/workflows/pull-request.yml`](.github/workflows/pull-request.yml)) and GitHub Pages deployment ([`.github/workflows/deploy.yml`](.github/workflows/deploy.yml)) with Vite vendor chunking and SPA `404.html` fallback.
 
 ---
 
 ## Roadmap (What's Next)
 
-The desktop shell chrome, window manager, full session lifecycle, 5-theme desktop system widget, contexts, and backend schema are in place; upcoming phases will build out the 6 built-in applications.
+The desktop shell chrome, window manager, full session lifecycle, 5-theme desktop system widget, 5 public visitor applications, contexts, and backend schema are in place; Phase 2.0.5 will build out the **Admin Panel CMS**.
 
 ### Session Lifecycle
 
@@ -65,16 +73,16 @@ Defined in [`src/types/session.ts`](src/types/session.ts):
 
 ### Built-In Desktop Applications
 
-Defined in [`APP_REGISTRY`](src/lib/adwaita.ts) (currently rendering live context previews via [`AppPlaceholder.tsx`](src/components/window/AppPlaceholder.tsx)):
+Defined in [`APP_REGISTRY`](src/lib/adwaita.ts) and routed via [`AppContent.tsx`](src/components/apps/AppContent.tsx):
 
-| App | Planned Functionality |
-| :--- | :--- |
-| **Projects** | Browse featured work, filter by category, and read full GitHub-Flavored Markdown case studies. |
-| **User (About Me)** | Profile bio, avatar, tech stack badges, and social/contact links. |
-| **Documents** | Resume / CV PDF viewer and download. |
-| **Text Editor (`readme.txt`)** | Read-only welcome notes and desktop guide backed by `site_config.readme_content`. |
-| **Settings** | Full appearance, accent colors, widget theme, animation toggle, and session controls. |
-| **Admin Panel** *(Admin-only)* | In-OS CMS unlocked via Admin login to manage projects, upload media to `portfolio-media`, customize wallpaper/boot logo/screensaver/profile/`readme.txt`, and update admin credentials safely under UUID-based RLS. |
+| App | Current Status | Functionality |
+| :--- | :--- | :--- |
+| **Projects** | **Implemented** | GNOME Software-style category sidebar, live search, featured badges, and full-pane GFM Markdown case studies with Prev/Next navigation. |
+| **User (About Me)** | **Implemented** | Profile hero with avatar/initials fallback, bio, core tech stack badges, cross-app shortcuts, and social/contact rows with one-click email copy. |
+| **Documents** | **Implemented** | Papers/Evince-style native Resume / CV PDF viewer with Open/Download toolbar actions, mobile fallback card, and Libadwaita empty state. |
+| **Text Editor (`readme.txt`)** | **Implemented** | Dual-mode welcome guide (`Preview` default / line-numbered monospace `Source`), word-wrap, copy, quick launch strip, and read-only stats bar. |
+| **Settings** | **Implemented** | 4-panel GNOME Settings split view (`Appearance`, `Desktop Widget`, `Session & Power`, `About`) with live previews, data refresh, and reset to defaults. |
+| **Admin Panel** *(Admin-only)* | **Phase 2.0.5** | In-OS CMS unlocked via Admin login to manage projects, upload media to `portfolio-media`, customize wallpaper/boot logo/screensaver/profile/`readme.txt`, and update admin credentials safely under UUID-based RLS. |
 
 ### Architecture Overview
 
