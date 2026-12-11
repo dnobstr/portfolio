@@ -14,6 +14,8 @@ import type { Project, SiteConfig, SocialLinks } from '../types/database';
 interface PortfolioDataContextValue {
   siteConfig: SiteConfig;
   projects: Project[];
+  liveProjects: Project[];
+  hasLiveProjects: boolean;
   loading: boolean;
   error: string | null;
   isUsingDefaults: boolean;
@@ -50,6 +52,7 @@ function normalizeSiteConfig(raw: Partial<SiteConfig> | null): SiteConfig {
 export function PortfolioDataProvider({ children }: { children: ReactNode }) {
   const [siteConfig, setSiteConfig] = useState<SiteConfig>(DEFAULT_SITE_CONFIG);
   const [projects, setProjects] = useState<Project[]>(DEFAULT_PROJECTS);
+  const [liveProjects, setLiveProjects] = useState<Project[]>([]);
   const [loading, setLoading] = useState<boolean>(isSupabaseConfigured);
   const [error, setError] = useState<string | null>(null);
   const [isUsingDefaults, setIsUsingDefaults] = useState<boolean>(
@@ -60,6 +63,7 @@ export function PortfolioDataProvider({ children }: { children: ReactNode }) {
     if (!supabase || !isSupabaseConfigured) {
       setSiteConfig(DEFAULT_SITE_CONFIG);
       setProjects(DEFAULT_PROJECTS);
+      setLiveProjects([]);
       setIsUsingDefaults(true);
       setLoading(false);
       setError(null);
@@ -95,6 +99,7 @@ export function PortfolioDataProvider({ children }: { children: ReactNode }) {
       const nextProjects = (projectsResponse.data as Project[] | null) ?? [];
 
       setSiteConfig(nextConfig);
+      setLiveProjects(nextProjects);
       setProjects(nextProjects.length > 0 ? nextProjects : DEFAULT_PROJECTS);
       setIsUsingDefaults(!configResponse.data);
     } catch (caughtError) {
@@ -117,12 +122,14 @@ export function PortfolioDataProvider({ children }: { children: ReactNode }) {
     () => ({
       siteConfig,
       projects,
+      liveProjects,
+      hasLiveProjects: liveProjects.length > 0,
       loading,
       error,
       isUsingDefaults,
       refreshData,
     }),
-    [siteConfig, projects, loading, error, isUsingDefaults, refreshData]
+    [siteConfig, projects, liveProjects, loading, error, isUsingDefaults, refreshData]
   );
 
   return (

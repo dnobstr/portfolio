@@ -21,6 +21,7 @@ interface AuthContextValue {
   authLoading: boolean;
   signInAsAdmin: (email: string, password: string) => Promise<SignInResult>;
   signOut: () => Promise<void>;
+  refreshAuthUser: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -131,6 +132,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setIsAdmin(false);
   }, []);
 
+  const refreshAuthUser = useCallback(async () => {
+    if (!supabase || !isSupabaseConfigured) return;
+    const { data, error } = await supabase.auth.getUser();
+    if (error) return;
+    const nextUser = data.user ?? null;
+    setUser(nextUser);
+    if (!nextUser) {
+      setIsAdmin(false);
+      return;
+    }
+    const verified = await checkAdminMembership();
+    setIsAdmin(verified);
+  }, []);
+
   const value = useMemo<AuthContextValue>(
     () => ({
       user,
@@ -138,8 +153,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       authLoading,
       signInAsAdmin,
       signOut,
+      refreshAuthUser,
     }),
-    [user, isAdmin, authLoading, signInAsAdmin, signOut]
+    [user, isAdmin, authLoading, signInAsAdmin, signOut, refreshAuthUser]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
