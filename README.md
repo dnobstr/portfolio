@@ -3,15 +3,21 @@
 An interactive developer portfolio modeled after the modern **GNOME Desktop Environment** and **Libadwaita** design language, built with React, TypeScript, Tailwind CSS v4, Framer Motion, and Supabase, and deployed to GitHub Pages.
 
 - **Live Demo:** https://dnobstr.github.io/portfolio/
-- **Current Milestone:** Phase 2.0.4 — Built-In Public Desktop Applications
+- **Current Milestone:** Phase 2.0.5 — Admin Panel CMS (Phase 2 Complete)
 
 ---
 
 ## Current State (As It Is Today)
 
-The site runs an interactive **GNOME 47+ Desktop Shell** ([`src/components/shell/DesktopShell.tsx`](src/components/shell/DesktopShell.tsx)) rendered over the configured wallpaper (or local default SVG wallpaper), powered by the Phase 2.0.1 core context stack, Phase 2.0.2 shell chrome and Libadwaita window manager, Phase 2.0.3 full session lifecycle and 5-theme desktop telemetry widget, and Phase 2.0.4 built-in public visitor applications. The **Admin Panel CMS** (`admin`) renders a Phase 2.0.5 preview card while full CMS tooling is built next.
+The site runs an interactive **GNOME 47+ Desktop Shell** ([`src/components/shell/DesktopShell.tsx`](src/components/shell/DesktopShell.tsx)) rendered over the configured wallpaper (or local default SVG wallpaper), powered by the Phase 2.0.1 core context stack, Phase 2.0.2 shell chrome and Libadwaita window manager, Phase 2.0.3 full session lifecycle and 5-theme desktop telemetry widget, Phase 2.0.4 built-in public visitor applications, and the Phase 2.0.5 **Admin Panel CMS**.
 
 ### Implemented Today
+
+- **Admin Panel CMS** ([`AdminApp.tsx`](src/components/apps/AdminApp.tsx), [`src/components/apps/admin/`](src/components/apps/admin/), [`src/lib/adminCms.ts`](src/lib/adminCms.ts), [`src/lib/adminApi.ts`](src/lib/adminApi.ts))
+  - **Projects CRUD & Markdown Editor** ([`ProjectsSection.tsx`](src/components/apps/admin/ProjectsSection.tsx)): Create, edit, search, reorder (`sort_order`), toggle `Featured`, delete with inline confirmation, seed starter projects on an empty database, upload thumbnails or inline case-study images to `portfolio-media`, import `.md` files, and preview GFM Markdown in `Write / Preview / Split` modes.
+  - **Branding, Media & Resume Uploads** ([`BrandingMediaSection.tsx`](src/components/apps/admin/BrandingMediaSection.tsx), [`MediaUploadField.tsx`](src/components/apps/admin/MediaUploadField.tsx)): Drag-and-drop uploads (25 MB limit + strict MIME validation) for Desktop Wallpaper, Plymouth Boot Logo, Screensaver (`image` / `gif` / `video` with automatic type inference and live sleep preview), and Resume / CV PDF with best-effort cleanup of replaced files in `portfolio-media`.
+  - **Profile & `readme.txt` Editor** ([`ProfileReadmeSection.tsx`](src/components/apps/admin/ProfileReadmeSection.tsx)): Edit profile avatar, display name, headline, bio, deduplicated Core Tech Stack chips, validated social/contact links, and the first-visit `readme.txt` guide with live Markdown preview and instant OS-wide sync.
+  - **Admin Credentials & Security** ([`CredentialsSection.tsx`](src/components/apps/admin/CredentialsSection.tsx)): Displays verified UUID-anchored RLS session metadata (`public.app_admins`), allows safe email and password updates via `supabase.auth.updateUser` without breaking admin privileges, and automatically closes the Admin window on sign-out.
 
 - **Built-In Public Desktop Applications** ([`src/components/apps/`](src/components/apps/), [`src/lib/projectsCatalog.ts`](src/lib/projectsCatalog.ts), [`src/lib/textDocument.ts`](src/lib/textDocument.ts))
   - **First-Visit Welcome Flow**: Automatically opens **Text Editor (`readme.txt`)** once per browser session upon landing on the desktop (`sessionStorage`), skipped if another window is already active.
@@ -37,7 +43,7 @@ The site runs an interactive **GNOME 47+ Desktop Shell** ([`src/components/shell
   - Multi-window workspace with cascading initial placement, viewport clamping, focused vs. unfocused headerbars and elevation shadows, z-index focus stacking, pointer-captured headerbar dragging, double-click maximize/restore, and 8-way edge/corner resizing.
   - **400ms Cubic-Bezier Genie Minimize & Reverse-Restore:** De Casteljau cubic-bezier funnel deformation (`ease-in-out` over 400ms) keeping the top edge pinned during the initial bottom-corner pinch and smoothly tapering windows into (and back out of) their exact Floating Bottom Dock icon coordinates — supporting mid-flight reversal and reduced-motion bypass.
   - **Responsive Mobile Mode (`< 768px`):** Uses [`useMediaQuery.ts`](src/hooks/useMediaQuery.ts) to automatically fill the workspace between Top Bar and Dock with drag/resize disabled.
-  - **Admin Panel Preview** ([`AppPlaceholder.tsx`](src/components/window/AppPlaceholder.tsx)): Renders verified admin session status and the Phase 2.0.5 CMS roadmap inside the admin-only window while the 5 public visitor apps render through [`AppContent.tsx`](src/components/apps/AppContent.tsx).
+  - **Application Router** ([`AppContent.tsx`](src/components/apps/AppContent.tsx)): Routes all 5 public visitor applications and the authenticated Admin Panel CMS inside `@container`-responsive Libadwaita windows.
 - **Core Context Stack & Persistent Preferences** ([`src/context/`](src/context/))
   - [`ThemeContext.tsx`](src/context/ThemeContext.tsx): Dark/Light mode, 7 GNOME accents, animations toggle, and 5 widget themes (`adwaita`, `kde-glass`, `terminal`, `conky`, `nordic`) persisted in `localStorage`.
   - [`PortfolioDataContext.tsx`](src/context/PortfolioDataContext.tsx): Live Supabase `site_config` & `projects` reads with automatic fallback to `public/defaults/`.
@@ -50,14 +56,14 @@ The site runs an interactive **GNOME 47+ Desktop Shell** ([`src/components/shell
   - Security model: public read-only access for visitors; write access (`INSERT`/`UPDATE`/`DELETE`) locked strictly to `auth.uid()` membership in `public.app_admins` via `public.is_admin()` — never tied to email strings, so changing the admin login email never breaks permissions.
   - Storage: `portfolio-media` bucket (25 MB limit, public-read / admin-write) supporting images, GIFs, MP4/WebM videos, PDFs, and Markdown files.
 - **Tested Pure Utilities & CI/CD** ([`src/lib/__tests__/`](src/lib/__tests__/))
-  - 61 Vitest unit tests across 8 suites covering URL sanitization, upload MIME/size validation, clock formatting (`format.test.ts`), window placement/clamping/8-way resize (`windowLayout.test.ts`), 6-week calendar grids (`calendar.test.ts`), cubic-bezier Genie funnel geometry (`genieGeometry.test.ts`), boot/shutdown timelines and screensaver wake resolution (`sessionLifecycle.test.ts`), desktop widget telemetry formatting/meters (`widgetTelemetry.test.ts`), project category facets/search/reading time (`projectsCatalog.test.ts`), and document stats/profile/PDF helpers (`textDocument.test.ts`).
+  - 78 Vitest unit tests across 9 suites covering URL sanitization, upload MIME/size validation, clock formatting (`format.test.ts`), window placement/clamping/8-way resize (`windowLayout.test.ts`), 6-week calendar grids (`calendar.test.ts`), cubic-bezier Genie funnel geometry (`genieGeometry.test.ts`), boot/shutdown timelines and screensaver wake resolution (`sessionLifecycle.test.ts`), desktop widget telemetry formatting/meters (`widgetTelemetry.test.ts`), project category facets/search/reading time (`projectsCatalog.test.ts`), document stats/profile/PDF helpers (`textDocument.test.ts`), and Admin CMS storage paths, draft validation, reordering, and credential guards (`adminCms.test.ts`).
   - Automated PR checks ([`.github/workflows/pull-request.yml`](.github/workflows/pull-request.yml)) and GitHub Pages deployment ([`.github/workflows/deploy.yml`](.github/workflows/deploy.yml)) with Vite vendor chunking and SPA `404.html` fallback.
 
 ---
 
 ## Roadmap (What's Next)
 
-The desktop shell chrome, window manager, full session lifecycle, 5-theme desktop system widget, 5 public visitor applications, contexts, and backend schema are in place; Phase 2.0.5 will build out the **Admin Panel CMS**.
+All Phase 2 milestones — desktop shell chrome, window manager, full session lifecycle, 5-theme desktop system widget, 5 public visitor applications, Admin Panel CMS, core contexts, and backend schema — are complete and verified. Next up is **Phase 3** (final polish, end-to-end verification, accessibility/performance tuning, and production launch).
 
 ### Session Lifecycle
 
@@ -82,7 +88,7 @@ Defined in [`APP_REGISTRY`](src/lib/adwaita.ts) and routed via [`AppContent.tsx`
 | **Documents** | **Implemented** | Papers/Evince-style native Resume / CV PDF viewer with Open/Download toolbar actions, mobile fallback card, and Libadwaita empty state. |
 | **Text Editor (`readme.txt`)** | **Implemented** | Dual-mode welcome guide (`Preview` default / line-numbered monospace `Source`), word-wrap, copy, quick launch strip, and read-only stats bar. |
 | **Settings** | **Implemented** | 4-panel GNOME Settings split view (`Appearance`, `Desktop Widget`, `Session & Power`, `About`) with live previews, data refresh, and reset to defaults. |
-| **Admin Panel** *(Admin-only)* | **Phase 2.0.5** | In-OS CMS unlocked via Admin login to manage projects, upload media to `portfolio-media`, customize wallpaper/boot logo/screensaver/profile/`readme.txt`, and update admin credentials safely under UUID-based RLS. |
+| **Admin Panel** *(Admin-only)* | **Implemented** | In-OS CMS unlocked via Admin login to manage projects, upload media to `portfolio-media`, customize wallpaper/boot logo/screensaver/profile/`readme.txt`, and update admin credentials safely under UUID-based RLS. |
 
 ### Architecture Overview
 
