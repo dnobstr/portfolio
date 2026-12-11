@@ -1,6 +1,6 @@
 import type { WindowInstance } from '../../types/window';
-import { AppPlaceholder } from '../window/AppPlaceholder';
 import { AboutApp } from './AboutApp';
+import { AdminApp } from './AdminApp';
 import { DocumentsApp } from './DocumentsApp';
 import { ProjectsApp } from './ProjectsApp';
 import { SettingsApp } from './SettingsApp';
@@ -19,7 +19,7 @@ export function AppContent({ win, isMobile }: AppContentProps) {
       {win.appId === 'documents' && <DocumentsApp isMobile={isMobile} />}
       {win.appId === 'text-editor' && <TextEditorApp />}
       {win.appId === 'settings' && <SettingsApp isMobile={isMobile} />}
-      {win.appId === 'admin' && <AppPlaceholder appId="admin" />}
+      {win.appId === 'admin' && <AdminApp isMobile={isMobile} />}
     </div>
   );
 }
