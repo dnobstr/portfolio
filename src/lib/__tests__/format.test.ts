@@ -6,6 +6,7 @@ import {
   inferScreensaverType,
   MAX_UPLOAD_BYTES,
   sanitizeExternalUrl,
+  sanitizeMediaUrl,
   validateUploadFile,
 } from '../format';
 
@@ -23,12 +24,64 @@ describe('sanitizeExternalUrl', () => {
     );
   });
 
-  it('rejects unsafe javascript/data schemes and invalid URLs', () => {
+  it('rejects unsafe javascript/data schemes, protocol-relative paths, and invalid URLs', () => {
     expect(sanitizeExternalUrl('javascript:alert(1)')).toBeNull();
     expect(sanitizeExternalUrl('data:text/html,<script>alert(1)</script>')).toBeNull();
+    expect(sanitizeExternalUrl('//evil.com/payload.svg')).toBeNull();
+    expect(sanitizeExternalUrl('/\\evil.com/payload.svg')).toBeNull();
+    expect(sanitizeExternalUrl('///evil.com/payload.svg')).toBeNull();
+    expect(sanitizeExternalUrl('https://example.com/\nfoo')).toBeNull();
     expect(sanitizeExternalUrl('not a valid url')).toBeNull();
     expect(sanitizeExternalUrl('')).toBeNull();
     expect(sanitizeExternalUrl(null)).toBeNull();
+  });
+
+  it('encodes HTML meta-characters in relative and absolute URLs without double-encoding', () => {
+    expect(sanitizeExternalUrl('/img/"onerror=<script>')).toBe(
+      '/img/%22onerror%3D%3Cscript%3E'
+    );
+    expect(
+      sanitizeExternalUrl(
+        'https://demo.supabase.co/storage/v1/object/public/portfolio-media/projects/my%20thumb.webp?v=1&token=abc'
+      )
+    ).toBe(
+      'https://demo.supabase.co/storage/v1/object/public/portfolio-media/projects/my%20thumb.webp?v=1&token=abc'
+    );
+    expect(
+      sanitizeExternalUrl('https://res.cloudinary.com/demo/image/upload/w_400,h_300/sample.jpg')
+    ).toBe('https://res.cloudinary.com/demo/image/upload/w_400,h_300/sample.jpg');
+    expect(sanitizeExternalUrl('https://www.youtube.com/@dnobstr')).toBe(
+      'https://www.youtube.com/@dnobstr'
+    );
+  });
+});
+
+describe('sanitizeMediaUrl', () => {
+  it('allows https, http, and same-origin root-relative paths', () => {
+    expect(sanitizeMediaUrl('https://cdn.example.com/hero.webp')).toBe(
+      'https://cdn.example.com/hero.webp'
+    );
+    expect(sanitizeMediaUrl('http://localhost:54321/storage/v1/thumb.png')).toBe(
+      'http://localhost:54321/storage/v1/thumb.png'
+    );
+    expect(sanitizeMediaUrl('/portfolio/defaults/default-wallpaper.svg')).toBe(
+      '/portfolio/defaults/default-wallpaper.svg'
+    );
+  });
+
+  it('rejects mailto, javascript, data, blob, and protocol-relative URLs', () => {
+    expect(sanitizeMediaUrl('mailto:hello@example.com')).toBeNull();
+    expect(sanitizeMediaUrl('javascript:alert(1)')).toBeNull();
+    expect(sanitizeMediaUrl('data:image/svg+xml,<svg onload=alert(1)>')).toBeNull();
+    expect(sanitizeMediaUrl('blob:https://example.com/1234')).toBeNull();
+    expect(sanitizeMediaUrl('//evil.com/evil.png')).toBeNull();
+    expect(sanitizeMediaUrl('/\\evil.com/evil.png')).toBeNull();
+  });
+
+  it('neutralizes HTML meta-characters in media preview paths', () => {
+    const sanitized = sanitizeMediaUrl('/assets/photo\'"><img src=x>.png');
+    expect(sanitized).not.toBeNull();
+    expect(sanitized).not.toMatch(/[<>"']/);
   });
 });
 

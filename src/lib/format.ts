@@ -27,23 +27,179 @@ const ALLOWED_MIMES: Record<UploadCategory, readonly string[]> = {
   markdown: ['text/markdown', 'text/plain', ''],
 };
 
-export function sanitizeExternalUrl(rawUrl: string | null | undefined): string | null {
+const RELATIVE_URL_BASE = 'https://relative.invalid';
+// eslint-disable-next-line no-control-regex
+const CONTROL_CHAR_PATTERN = /[\u0000-\u001F\u007F]/;
+const UNSAFE_HTML_URL_CHAR_PATTERN = /[<>"'`\\]/;
+
+function safeDecodeUriSegment(segment: string): string {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return segment;
+  }
+}
+
+function encodeSafeUriComponent(value: string): string {
+  return encodeURIComponent(value).replace(/'/g, '%27');
+}
+
+function encodeSafePathSegment(segment: string): string {
+  return encodeSafeUriComponent(safeDecodeUriSegment(segment))
+    .replace(/%40/gi, '@')
+    .replace(/%3A/gi, ':')
+    .replace(/%2C/gi, ',');
+}
+
+function formatSafeHost(parsed: URL): string | null {
+  const hostname = parsed.hostname;
+  if (!hostname) return null;
+
+  let safeHostname: string;
+  if (hostname.startsWith('[') && hostname.endsWith(']')) {
+    const ipv6Inner = hostname.slice(1, -1);
+    if (!/^[0-9a-fA-F:]+$/.test(ipv6Inner)) {
+      return null;
+    }
+    safeHostname = `[${encodeSafeUriComponent(ipv6Inner).replace(/%3A/gi, ':')}]`;
+  } else {
+    safeHostname = encodeSafeUriComponent(hostname);
+  }
+
+  let safePort = '';
+  if (parsed.port) {
+    const portNumber = Number.parseInt(parsed.port, 10);
+    if (!Number.isInteger(portNumber) || portNumber < 1 || portNumber > 65535) {
+      return null;
+    }
+    safePort = `:${portNumber}`;
+  }
+
+  return `${safeHostname}${safePort}`;
+}
+
+function encodeSafeHash(hash: string): string {
+  if (!hash) return '';
+  const body = hash.startsWith('#') ? hash.slice(1) : hash;
+  return `#${encodeSafeUriComponent(safeDecodeUriSegment(body))
+    .replace(/%3D/gi, '=')
+    .replace(/%26/gi, '&')
+    .replace(/%2F/gi, '/')
+    .replace(/%3A/gi, ':')
+    .replace(/%2C/gi, ',')
+    .replace(/%40/gi, '@')}`;
+}
+
+function formatSafePathAndQuery(parsed: URL): string {
+  const safePath = parsed.pathname
+    .split('/')
+    .map(encodeSafePathSegment)
+    .join('/');
+
+  const queryParts: string[] = [];
+  parsed.searchParams.forEach((value, key) => {
+    queryParts.push(
+      `${encodeSafeUriComponent(key)}=${encodeSafeUriComponent(value)}`
+    );
+  });
+  const safeSearch = queryParts.length > 0 ? `?${queryParts.join('&')}` : '';
+  const safeHash = encodeSafeHash(parsed.hash);
+
+  return `${safePath}${safeSearch}${safeHash}`;
+}
+
+/**
+ * Sanitizes a media or asset URL for safe use in `src` attributes (`<img>`, `<video>`, etc.).
+ * Allows only `https:`, `http:`, and strictly same-origin root-relative paths (rejecting
+ * protocol-relative `//`, `/\`, `mailto:`, `javascript:`, `data:`, and unescaped HTML chars).
+ */
+export function sanitizeMediaUrl(rawUrl: string | null | undefined): string | null {
   if (!rawUrl) return null;
   const trimmed = rawUrl.trim();
-  if (!trimmed) return null;
+  if (!trimmed || CONTROL_CHAR_PATTERN.test(trimmed)) return null;
 
   if (trimmed.startsWith('/')) {
-    return trimmed;
+    if (trimmed.startsWith('//') || trimmed.startsWith('/\\')) {
+      return null;
+    }
+
+    try {
+      const parsed = new URL(trimmed, RELATIVE_URL_BASE);
+      if (parsed.origin !== RELATIVE_URL_BASE) {
+        return null;
+      }
+
+      const safeRelative = formatSafePathAndQuery(parsed);
+      if (
+        !safeRelative.startsWith('/') ||
+        safeRelative.startsWith('//') ||
+        UNSAFE_HTML_URL_CHAR_PATTERN.test(safeRelative)
+      ) {
+        return null;
+      }
+      return safeRelative;
+    } catch {
+      return null;
+    }
   }
 
   try {
     const parsed = new URL(trimmed);
-    if (
-      parsed.protocol === 'https:' ||
-      parsed.protocol === 'http:' ||
-      parsed.protocol === 'mailto:'
-    ) {
-      return parsed.toString();
+    const protocolPrefix =
+      parsed.protocol === 'https:'
+        ? 'https://'
+        : parsed.protocol === 'http:'
+          ? 'http://'
+          : null;
+
+    if (!protocolPrefix) {
+      return null;
+    }
+
+    const safeHost = formatSafeHost(parsed);
+    if (!safeHost) {
+      return null;
+    }
+
+    const safeUrl = `${protocolPrefix}${safeHost}${formatSafePathAndQuery(parsed)}`;
+    if (UNSAFE_HTML_URL_CHAR_PATTERN.test(safeUrl)) {
+      return null;
+    }
+    return safeUrl;
+  } catch {
+    return null;
+  }
+}
+
+export function sanitizeExternalUrl(rawUrl: string | null | undefined): string | null {
+  if (!rawUrl) return null;
+  const trimmed = rawUrl.trim();
+  if (!trimmed || CONTROL_CHAR_PATTERN.test(trimmed)) return null;
+
+  const safeMediaUrl = sanitizeMediaUrl(trimmed);
+  if (safeMediaUrl) {
+    return safeMediaUrl;
+  }
+
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'mailto:') {
+      const address = parsed.pathname.trim();
+      if (!address || /[\s"'<>`\\]/.test(address)) {
+        return null;
+      }
+      const safeAddress = encodeSafeUriComponent(safeDecodeUriSegment(address)).replace(
+        /%40/gi,
+        '@'
+      );
+      const queryParts: string[] = [];
+      parsed.searchParams.forEach((value, key) => {
+        queryParts.push(
+          `${encodeSafeUriComponent(key)}=${encodeSafeUriComponent(value)}`
+        );
+      });
+      const safeQuery = queryParts.length > 0 ? `?${queryParts.join('&')}` : '';
+      return `mailto:${safeAddress}${safeQuery}`;
     }
     return null;
   } catch {

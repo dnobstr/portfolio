@@ -38,7 +38,7 @@ import {
   type ProjectDraft,
 } from '../../../lib/adminCms';
 import { DEFAULT_PROJECTS } from '../../../lib/defaults';
-import { sanitizeExternalUrl, validateUploadFile } from '../../../lib/format';
+import { sanitizeMediaUrl, validateUploadFile } from '../../../lib/format';
 import { estimateReadingTimeMinutes } from '../../../lib/projectsCatalog';
 import type { Project } from '../../../types/database';
 import { MarkdownRenderer } from '../MarkdownRenderer';
@@ -879,7 +879,7 @@ export function ProjectsSection() {
               </div>
             ) : (
               filteredProjects.map((project, index) => {
-                const safeThumb = sanitizeExternalUrl(project.thumbnail_url);
+                const safeThumb = sanitizeMediaUrl(project.thumbnail_url);
                 const isBusy = busyId === project.id;
                 const isConfirmingDelete = confirmDeleteId === project.id;
 
