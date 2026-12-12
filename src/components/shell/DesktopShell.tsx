@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useAuth } from '../../context/AuthContext';
 import { usePortfolioData } from '../../context/PortfolioDataContext';
 import { useSession } from '../../context/SessionContext';
 import { useWindowManager } from '../../context/WindowManagerContext';
@@ -16,8 +17,9 @@ const WELCOME_SESSION_KEY = 'gnome-portfolio:welcome-opened';
 
 export function DesktopShell() {
   const { siteConfig } = usePortfolioData();
+  const { isAdmin, authLoading } = useAuth();
   const { sessionState, activitiesOpen, setActivitiesOpen } = useSession();
-  const { openApp, openWindows } = useWindowManager();
+  const { windows, openApp, closeApp, openWindows } = useWindowManager();
   const isMobile = useMediaQuery('(max-width: 767px)');
 
   const [activePopover, setActivePopover] = useState<TopBarPopover>(null);
@@ -48,6 +50,13 @@ export function DesktopShell() {
     }
     openApp('text-editor');
   }, [sessionState, openWindows.length, openApp]);
+
+  // Close privileged Admin Panel window immediately whenever admin signs out.
+  useEffect(() => {
+    if (!authLoading && !isAdmin && windows.admin.isOpen) {
+      closeApp('admin');
+    }
+  }, [authLoading, isAdmin, windows.admin.isOpen, closeApp]);
 
   // Close popovers and Activities cleanly whenever leaving the desktop session.
   useEffect(() => {
