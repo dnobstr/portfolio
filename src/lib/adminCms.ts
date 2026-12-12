@@ -5,7 +5,7 @@ import type {
   SiteConfigUpdate,
   SocialLinks,
 } from '../types/database';
-import { sanitizeExternalUrl } from './format';
+import { sanitizeExternalUrl, sanitizeMediaUrl } from './format';
 import { resolveEmailContact } from './textDocument';
 
 export type MediaFolder =
@@ -71,8 +71,8 @@ function sanitizeOptionalAssetUrl(raw: string): {
     return { valid: true, value: null };
   }
 
-  const sanitized = sanitizeExternalUrl(trimmed);
-  if (!sanitized || sanitized.startsWith('mailto:')) {
+  const sanitized = sanitizeMediaUrl(trimmed);
+  if (!sanitized) {
     return { valid: false, value: null };
   }
 
@@ -88,8 +88,8 @@ function sanitizeOptionalWebUrl(raw: string | undefined): {
     return { valid: true, value: '' };
   }
 
-  const sanitized = sanitizeExternalUrl(trimmed);
-  if (!sanitized || sanitized.startsWith('mailto:')) {
+  const sanitized = sanitizeMediaUrl(trimmed);
+  if (!sanitized) {
     return { valid: false, value: '' };
   }
 

@@ -17,7 +17,7 @@ import {
   formatFileSize,
   inferScreensaverType,
   MAX_UPLOAD_BYTES,
-  sanitizeExternalUrl,
+  sanitizeMediaUrl,
   type UploadCategory,
 } from '../../../lib/format';
 import type { ScreensaverType } from '../../../types/database';
@@ -71,7 +71,7 @@ export function MediaUploadField({
   const [dragActive, setDragActive] = useState(false);
   const [previewFailed, setPreviewFailed] = useState(false);
 
-  const safePreviewUrl = sanitizeExternalUrl(value);
+  const safePreviewUrl = sanitizeMediaUrl(value);
   const resolvedScreensaverType: ScreensaverType =
     screensaverType ??
     (safePreviewUrl ? inferScreensaverType(safePreviewUrl) : 'image');
